@@ -1,0 +1,943 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Tareas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: #2a2a2a;
+    --accent: #c8f060;
+    --accent2: #f0c060;
+    --text: #e8e8e8;
+    --muted: #666;
+    --danger: #ff5c5c;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    padding: 24px 32px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  header h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  header .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+  .tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* HORARIO */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .day-header {
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .day-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .day-today-badge {
+    font-size: 9px;
+    background: var(--accent);
+    color: #0f0f0f;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .materias-list { padding: 10px 0; }
+
+  .materia-item {
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+  .materia-item:last-child { border-bottom: none; }
+  .materia-item:hover { background: var(--surface2); }
+
+  .materia-name {
+    font-size: 12px;
+    font-weight: 400;
+    flex: 1;
+    line-height: 1.4;
+  }
+
+  .task-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: var(--accent);
+    color: #0f0f0f;
+    padding: 2px 6px;
+    border-radius: 20px;
+    font-weight: 500;
+    min-width: 20px;
+    text-align: center;
+  }
+  .task-count.empty { background: var(--border); color: var(--muted); }
+
+  .add-btn-small {
+    font-size: 16px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+  .add-btn-small:hover { color: var(--accent); }
+
+  /* PENDIENTES */
+  .pending-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .pending-header h2 {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .count-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .task-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: border-color 0.2s;
+  }
+  .task-card:hover { border-color: #3a3a3a; }
+  .task-card.urgent { border-left: 3px solid var(--danger); }
+  .task-card.tomorrow { border-left: 3px solid var(--accent2); }
+  .task-card.soon { border-left: 3px solid var(--accent); }
+
+  .task-info { flex: 1; min-width: 0; }
+
+  .task-subject {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .task-title-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .task-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .task-type-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+  .task-due {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .task-due.urgent { color: var(--danger); font-weight: 500; }
+  .task-due.tomorrow { color: var(--accent2); font-weight: 500; }
+  .task-due.today { color: var(--danger); font-weight: 700; }
+
+  .urgency-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .urgency-label.hoy { background: #ff5c5c22; color: var(--danger); }
+  .urgency-label.manana { background: #f0c06022; color: var(--accent2); }
+  .urgency-label.pronto { background: #c8f06015; color: var(--accent); }
+
+  .task-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+  }
+
+  .btn-done {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-done:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--border);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+  .btn-delete:hover { color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+  .empty-state .emoji { font-size: 32px; display: block; margin-bottom: 12px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 100%;
+    max-width: 420px;
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .modal-subject {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 22px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    font-size: 11px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+  }
+  .form-textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .form-select option { background: var(--surface); }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+
+  /* CONFIRM MODAL */
+  .confirm-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 100%;
+    max-width: 360px;
+    animation: slideUp 0.2s ease;
+  }
+  .confirm-modal h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .confirm-modal p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+  .confirm-modal .task-highlight {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* MATERIA DETAIL VIEW */
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding: 0;
+    transition: color 0.15s;
+  }
+  .back-btn:hover { color: var(--text); }
+
+  .materia-detail-header {
+    margin-bottom: 24px;
+  }
+  .materia-detail-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .materia-detail-header .day-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .add-task-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    margin-bottom: 16px;
+  }
+  .add-task-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>mis tareas //</h1>
+    <span class="date-badge" id="headerDate"></span>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('horario')">Horario</button>
+    <button class="tab" onclick="switchTab('pendientes')">Pendientes <span id="pendingCount" style="font-size:10px;margin-left:4px;"></span></button>
+  </div>
+
+  <div class="content">
+    <!-- HORARIO VIEW -->
+    <div class="view active" id="view-horario">
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+
+    <!-- PENDIENTES VIEW -->
+    <div class="view" id="view-pendientes">
+      <div class="pending-header">
+        <h2>Por entregar</h2>
+        <span class="count-label" id="pendingLabel"></span>
+      </div>
+      <div class="task-list" id="pendingList"></div>
+    </div>
+
+    <!-- MATERIA DETAIL VIEW -->
+    <div class="view" id="view-materia">
+      <button class="back-btn" onclick="goBack()">← volver</button>
+      <div class="materia-detail-header">
+        <h2 id="detailMateriaName"></h2>
+        <div class="day-label" id="detailDayLabel"></div>
+      </div>
+      <button class="add-task-btn" onclick="openAddModal()">+ agregar tarea</button>
+      <div class="task-list" id="materiaTaskList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">Nueva tarea</div>
+    <div class="modal-subject" id="modalSubjectLabel"></div>
+    <div class="form-group">
+      <label class="form-label">Título</label>
+      <input type="text" class="form-input" id="taskTitle" placeholder="ej. Examen parcial...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descripción</label>
+      <textarea class="form-textarea" id="taskDesc" placeholder="Detalles de la tarea..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipo</label>
+      <select class="form-select" id="taskType">
+        <option value="Tarea">Tarea</option>
+        <option value="Examen">Examen</option>
+        <option value="Actividad">Actividad</option>
+        <option value="Proyecto">Proyecto</option>
+        <option value="Lectura">Lectura</option>
+        <option value="Exposición">Exposición</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Fecha de entrega</label>
+      <input type="date" class="form-input" id="taskDue">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveTask()">Guardar tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DONE MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="confirm-modal">
+    <h3>¿Terminaste?</h3>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn-primary" onclick="confirmDone()">Sí, terminé</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── SCHEDULE DATA ───────────────────────────────────────
+const SCHEDULE = {
+  Lunes: [
+    "Comprensión Lectora I",
+    "Química de mi Entorno"
+  ],
+  Martes: [
+    "Conocimiento Matemático II",
+    "Consumo y Producción Digital"
+  ],
+  Miércoles: [
+    "Conocimiento Matemático II",
+    "Conocimiento y Ciencia",
+    "Educación Socioemocional y Cultura de la Paz",
+    "Química de mi Entorno"
+  ],
+  Jueves: [
+    "Conocimiento y Ciencia",
+    "Desarrollo Personal y Actividad Física",
+    "Tutoría de Ingreso II"
+  ],
+  Viernes: [
+    "Consumo y Producción Digital",
+    "Educación Socioemocional y Cultura de la Paz",
+    "Química de mi Entorno"
+  ]
+};
+
+const DAY_ORDER = ["Lunes","Martes","Miércoles","Jueves","Viernes"];
+const JS_TO_DAY = { 1:"Lunes", 2:"Martes", 3:"Miércoles", 4:"Jueves", 5:"Viernes", 0:"Domingo", 6:"Sábado" };
+
+// ─── STATE ───────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('tasks_v2') || '[]');
+let currentView = 'horario';
+let prevView = null;
+let currentMateria = null;
+let currentDay = null;
+let confirmTaskId = null;
+
+function saveTasks() {
+  localStorage.setItem('tasks_v2', JSON.stringify(tasks));
+}
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function todayDayName() {
+  return JS_TO_DAY[new Date().getDay()];
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const [y,m,d] = dateStr.split('-');
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]}`;
+}
+
+function getDaysUntil(dateStr) {
+  if (!dateStr) return null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const due = new Date(dateStr + 'T00:00:00');
+  return Math.round((due - now) / 86400000);
+}
+
+function urgencyLabel(dateStr) {
+  if (!dateStr) return null;
+  const d = getDaysUntil(dateStr);
+  if (d < 0) return { text:'VENCIDA', cls:'hoy' };
+  if (d === 0) return { text:'HOY SE ENTREGA', cls:'hoy' };
+  if (d === 1) return { text:'MAÑANA SE ENTREGA', cls:'manana' };
+  if (d <= 3) return { text:`EN ${d} DÍAS`, cls:'pronto' };
+  return null;
+}
+
+function urgencyCardClass(dateStr) {
+  if (!dateStr) return '';
+  const d = getDaysUntil(dateStr);
+  if (d <= 0) return 'urgent';
+  if (d === 1) return 'tomorrow';
+  if (d <= 3) return 'soon';
+  return '';
+}
+
+// ─── RENDER HEADER ───────────────────────────────────────
+function renderHeader() {
+  const now = new Date();
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  document.getElementById('headerDate').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} de ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+// ─── RENDER HORARIO ──────────────────────────────────────
+function getTaskCount(materia) {
+  return tasks.filter(t => t.materia === materia).length;
+}
+
+function renderHorario() {
+  const todayName = todayDayName();
+  const grid = document.getElementById('daysGrid');
+  grid.innerHTML = '';
+
+  DAY_ORDER.forEach(day => {
+    const materias = SCHEDULE[day];
+    const isToday = day === todayName;
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'day-header';
+    hdr.innerHTML = `
+      <span class="day-name">${day}</span>
+      ${isToday ? '<span class="day-today-badge">Hoy</span>' : ''}
+    `;
+    card.appendChild(hdr);
+
+    const list = document.createElement('div');
+    list.className = 'materias-list';
+
+    materias.forEach(mat => {
+      const count = getTaskCount(mat);
+      const item = document.createElement('div');
+      item.className = 'materia-item';
+      item.innerHTML = `
+        <span class="materia-name">${mat}</span>
+        <span class="task-count ${count === 0 ? 'empty' : ''}">${count}</span>
+        <button class="add-btn-small" title="Agregar tarea" onclick="event.stopPropagation(); quickAddTask('${mat}','${day}')">+</button>
+      `;
+      item.addEventListener('click', () => openMateriaDetail(mat, day));
+      list.appendChild(item);
+    });
+
+    card.appendChild(list);
+    grid.appendChild(card);
+  });
+}
+
+// ─── RENDER PENDIENTES ───────────────────────────────────
+function renderPendientes() {
+  const list = document.getElementById('pendingList');
+  const sorted = [...tasks].sort((a, b) => {
+    if (!a.due && !b.due) return 0;
+    if (!a.due) return 1;
+    if (!b.due) return -1;
+    return a.due.localeCompare(b.due);
+  });
+
+  document.getElementById('pendingLabel').textContent = sorted.length > 0 ? `${sorted.length} tarea${sorted.length>1?'s':''}` : '';
+
+  const count = document.getElementById('pendingCount');
+  count.textContent = tasks.length > 0 ? `(${tasks.length})` : '';
+
+  if (sorted.length === 0) {
+    list.innerHTML = '<div class="empty-state"><span class="emoji">✓</span>Sin tareas pendientes</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  sorted.forEach(task => {
+    const card = createTaskCard(task, true);
+    list.appendChild(card);
+  });
+}
+
+function createTaskCard(task, showDelete) {
+  const card = document.createElement('div');
+  card.className = `task-card ${urgencyCardClass(task.due)}`;
+
+  const urg = urgencyLabel(task.due);
+
+  card.innerHTML = `
+    <div class="task-info">
+      <div class="task-subject">${task.materia}</div>
+      <div class="task-title-text">${task.title}</div>
+      ${task.desc ? `<div class="task-desc">${task.desc}</div>` : ''}
+      <div class="task-meta">
+        <span class="task-type-badge">${task.type}</span>
+        ${task.due ? `<span class="task-due ${urg ? (urg.cls==='hoy'?'today':'') : ''}">${formatDate(task.due)}</span>` : ''}
+        ${urg ? `<span class="urgency-label ${urg.cls}">${urg.text}</span>` : ''}
+      </div>
+    </div>
+    <div class="task-actions">
+      <button class="btn-done" onclick="askDone('${task.id}')">✓ Realizada</button>
+      ${showDelete ? `<button class="btn-delete" title="Eliminar" onclick="deleteTask('${task.id}')">✕</button>` : ''}
+    </div>
+  `;
+  return card;
+}
+
+// ─── MATERIA DETAIL ──────────────────────────────────────
+function openMateriaDetail(materia, day) {
+  prevView = currentView;
+  currentMateria = materia;
+  currentDay = day;
+  currentView = 'materia';
+
+  document.getElementById('detailMateriaName').textContent = materia;
+  document.getElementById('detailDayLabel').textContent = day;
+
+  renderMateriaDetail();
+  showView('materia');
+}
+
+function renderMateriaDetail() {
+  const list = document.getElementById('materiaTaskList');
+  const myTasks = tasks.filter(t => t.materia === currentMateria)
+    .sort((a,b) => {
+      if (!a.due && !b.due) return 0;
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due.localeCompare(b.due);
+    });
+
+  if (myTasks.length === 0) {
+    list.innerHTML = '<div class="empty-state" style="padding:30px 0;text-align:left;"><span style="font-size:11px;color:var(--muted);font-family:\'DM Mono\',monospace;">sin tareas aún</span></div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  myTasks.forEach(task => {
+    const card = createTaskCard(task, true);
+    list.appendChild(card);
+  });
+}
+
+function goBack() {
+  currentView = prevView || 'horario';
+  showView(currentView);
+  renderHorario();
+  renderPendientes();
+}
+
+// ─── ADD TASK ────────────────────────────────────────────
+function openAddModal() {
+  document.getElementById('modalSubjectLabel').textContent = currentMateria;
+  document.getElementById('taskTitle').value = '';
+  document.getElementById('taskDesc').value = '';
+  document.getElementById('taskType').value = 'Tarea';
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  const dd = String(now.getDate()).padStart(2,'0');
+  document.getElementById('taskDue').value = `${yyyy}-${mm}-${dd}`;
+  document.getElementById('addModal').classList.add('open');
+}
+
+function quickAddTask(materia, day) {
+  currentMateria = materia;
+  currentDay = day;
+  openAddModal();
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+function saveTask() {
+  const title = document.getElementById('taskTitle').value.trim();
+  if (!title) { document.getElementById('taskTitle').focus(); return; }
+
+  const task = {
+    id: Date.now().toString(),
+    materia: currentMateria,
+    day: currentDay,
+    title,
+    desc: document.getElementById('taskDesc').value.trim(),
+    type: document.getElementById('taskType').value,
+    due: document.getElementById('taskDue').value,
+    created: today()
+  };
+
+  tasks.push(task);
+  saveTasks();
+  closeAddModal();
+  renderHorario();
+  renderPendientes();
+  if (currentView === 'materia') renderMateriaDetail();
+}
+
+// ─── DONE / DELETE ───────────────────────────────────────
+function askDone(id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+  confirmTaskId = id;
+  document.getElementById('confirmText').innerHTML =
+    `¿Confirmas que terminaste la tarea <span class="task-highlight">"${task.title}"</span> de <span class="task-highlight">${task.materia}</span>?`;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('open');
+  confirmTaskId = null;
+}
+
+function confirmDone() {
+  if (!confirmTaskId) return;
+  tasks = tasks.filter(t => t.id !== confirmTaskId);
+  saveTasks();
+  closeConfirm();
+  renderHorario();
+  renderPendientes();
+  if (currentView === 'materia') renderMateriaDetail();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  renderHorario();
+  renderPendientes();
+  if (currentView === 'materia') renderMateriaDetail();
+}
+
+// ─── VIEW SWITCHER ───────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${name}`).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (name === 'horario' || name === 'materia') {
+    document.querySelectorAll('.tab')[0].classList.add('active');
+  } else if (name === 'pendientes') {
+    document.querySelectorAll('.tab')[1].classList.add('active');
+  }
+}
+
+function switchTab(name) {
+  currentView = name;
+  showView(name);
+}
+
+// ─── CLOSE ON OVERLAY CLICK ──────────────────────────────
+document.getElementById('addModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+// ─── INIT ────────────────────────────────────────────────
+renderHeader();
+renderHorario();
+renderPendientes();
+</script>
+</body>
+</html>
